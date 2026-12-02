@@ -20,6 +20,8 @@ Disallow: /docs-internos/
 Disallow: /page/
 Disallow: /archive/
 Disallow: /boletos/
+# URL vieja: se deja leer SOLO su portada para que Google vea su noindex + redirección a /
+Allow: /el-gorila-el-monologo-sobre-la-domesticacion-del-hombre/$
 Disallow: /el-gorila-el-monologo-sobre-la-domesticacion-del-hombre/
 Disallow: /sobre-la-obra-preview.html
 Disallow: /sobre-la-obra-v3.html
