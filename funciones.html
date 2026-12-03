@@ -8,8 +8,8 @@
 <script src="js/utm.js"></script>
 <script src="js/analytics.js?v=20260930capi1" data-viewcontent="funciones"></script>
 <!-- Conteo y rango de temporada en vivo (fechas.js es la fuente de verdad) -->
-<script src="js/fechas.js?v=20261127sin5dic" defer></script>
-<script src="js/temporada-copy.js?v=20261202terminada" defer></script>
+<script src="js/fechas.js?v=20261202venta18" defer></script>
+<script src="js/temporada-copy.js?v=20261202funciones" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Sin conteo ni rango: los crawlers no ejecutan JS y estos metas caducarían.
@@ -1368,13 +1368,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <header class="site-header">
   <h1 class="sr-only">Funciones y boletos — El Gorila 2026</h1>
   <p class="doc-title" aria-hidden="true">EL GORILA</p>
-  <p class="doc-kicker">En temporada · Sábados 18:00hrs · Teatro Wilberto Cantón</p>
+  <p class="doc-kicker" data-cierre-texto="Función de cierre de temporada · {fecha} · {hora} hrs · Teatro Wilberto Cantón" data-terminada-texto="Temporada {anio} concluida · Nuevas fechas pronto">En temporada · Sábados 18:00hrs · Teatro Wilberto Cantón</p>
 </header>
 
 <main>
 <!-- Escondido por ahora (Os, 25 ago) — se puede reactivar quitando esta clase.
      Mantiene el keyword "EL GORILA" fuera de la cadena dorada por ahora. -->
-<p class="oculto-temporal"><strong class="kw">EL GORILA</strong> es un monólogo interpretado por <strong>Humberto Dupeyrón</strong>, basado en «Un informe para una academia» de Franz Kafka. Actualmente en temporada en el Teatro Wilberto Cantón, San José Insurgentes. Las fechas vigentes están en el calendario de esta página.</p>
+<p class="oculto-temporal"><strong class="kw">EL GORILA</strong> es un monólogo interpretado por <strong>Humberto Dupeyrón</strong>, basado en «Informe para una academia» de Franz Kafka. Actualmente en temporada en el Teatro Wilberto Cantón, San José Insurgentes. Las fechas vigentes están en el calendario de esta página.</p>
 
 <!-- Testimonios reales (banco js/testimonios.js, tono "calma"/"calida" —
      enfocados en LA EXPERIENCIA, no inventados). Van primero. -->
@@ -1483,15 +1483,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <div class="faq-lista">
   <details>
     <summary>¿Hay funciones en este momento?</summary>
-    <p>Sí. Actualmente en temporada en Ciudad de México. El calendario de esta página tiene las fechas vigentes. Sábados 18:00, Teatro Wilberto Cantón.</p>
+    <p data-cierre-html="Sí, una última: la <strong>función de cierre de temporada</strong> es el {fecha} a las {hora}, en el Teatro Wilberto Cantón." data-terminada-html="Por ahora no: la temporada {anio} cerró el {fecha}. Las nuevas fechas se anunciarán en este sitio y en <a href='https://www.instagram.com/elgorilateatro' target='_blank' rel='noopener noreferrer'>Instagram</a>.">Sí. Actualmente en temporada en Ciudad de México. El calendario de esta página tiene las fechas vigentes. Sábados 18:00, Teatro Wilberto Cantón.</p>
   </details>
   <details>
     <summary>¿A qué hora son las funciones?</summary>
-    <p>Sábados a las 18:00. Taquilla abierta desde las 17:00 · acceso a sala desde las 17:20. Te recomendamos llegar con buen tiempo para encontrar un buen lugar — entrada general, sin asiento numerado. Presenta tu boleto (QR del correo de confirmación) al ingresar.</p>
+    <p data-cierre-html="La función de cierre es el <strong>{fecha} a las {hora}</strong>. Taquilla abierta desde las 17:00 · acceso a sala desde las 17:20. Por ser la última función, te recomendamos llegar con tiempo — entrada general, sin asiento numerado. Presenta tu boleto (QR del correo de confirmación) al ingresar.">Sábados a las 18:00. Taquilla abierta desde las 17:00 · acceso a sala desde las 17:20. Te recomendamos llegar con buen tiempo para encontrar un buen lugar — entrada general, sin asiento numerado. Presenta tu boleto (QR del correo de confirmación) al ingresar.</p>
   </details>
   <details>
     <summary>¿Cuánto cuestan los boletos?</summary>
-    <p>General <strong>$400</strong>. INAPAM, estudiantes y maestros: <strong>$280</strong> con credencial vigente. Compra en <a href="/boletos.html">elgorilateatro.com.mx/boletos.html</a>.</p>
+    <p data-terminada-html="Los precios de la próxima temporada se anunciarán junto con las nuevas fechas.">General <strong>$400</strong>. INAPAM, estudiantes y maestros: <strong>$280</strong> con credencial vigente. Compra en <a href="/boletos.html">elgorilateatro.com.mx/boletos.html</a>.</p>
   </details>
 </div>
 

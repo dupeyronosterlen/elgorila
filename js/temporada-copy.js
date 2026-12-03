@@ -15,7 +15,7 @@
  *   data-temporada-conteo-solo  → "solo 6 sábados" (para frases que ya dicen "Sí: …")
  *   data-temporada-rango        → "del 15 de agosto al 19 de septiembre"
  *   data-proxima-encabezado     → "Próxima función: sábado 26 de septiembre · 18:00"
- *                                 (salta agotadas; cambia el mismo día a las 17:30, al cerrar la venta)
+ *                                 (salta agotadas; cambia el mismo día a las 18:00, al cerrar la venta)
  *
  * Alargar la temporada = agregar fechas en fechas.js. Nada más.
  */
@@ -56,7 +56,7 @@
   var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
   /** Funciones que todavía se pueden comprar en línea, en orden. La del día
-   *  sale de la lista cuando boletos cierra la venta (30 min antes, 17:30),
+   *  sale de la lista cuando boletos cierra la venta (a la hora de inicio, 18:00),
    *  para no anunciar una fecha que ya no se puede comprar. */
   function funcionesALaVenta() {
     var FM = window.FechasManager;
@@ -68,7 +68,7 @@
     }).sort(function (a, b) { return a.fecha_iso < b.fecha_iso ? -1 : 1; });
   }
 
-  /** Último día, de 17:30 (cierra la venta en línea) a 20:00 (termina la
+  /** Último día, de 18:00 (cierra la venta en línea) a 20:00 (termina la
    *  función): ya no hay nada a la venta, pero la función de hoy sigue en pie
    *  y se vende en la taquilla del teatro. Devuelve esa función, o null. */
   function funcionDeHoySinVentaEnLinea() {
@@ -81,7 +81,7 @@
   }
 
   /** Encabezado de sobre-la-obra: próxima función a la venta, sin hora. Pasa a
-   *  la siguiente el mismo día a las 17:30, cuando cierra la venta en línea. */
+   *  la siguiente el mismo día a las 18:00, cuando cierra la venta en línea. */
   function aplicarEncabezado() {
     var fns = funcionesALaVenta();
     if (!fns) return;
@@ -237,7 +237,7 @@
     var restantes = funcionesRestantes();
     if (!enVenta || !restantes) return null;
     if (!restantes.length) return 'terminada';
-    // Entre el cierre de la venta (17:30) y el final de la función sigue siendo cierre.
+    // Entre el cierre de la venta (18:00) y el final de la función sigue siendo cierre.
     if (enVenta.length === 1 || (enVenta.length === 0 && restantes.length === 1)) return 'cierre';
     return 'normal';
   }
@@ -328,27 +328,36 @@
   /** Fichas para Google (JSON-LD): las respuestas de las preguntas frecuentes
    *  siguen a lo que dice la página, y la ficha del evento se quita cuando la
    *  temporada terminó (ya no hay función que anunciar). */
+  function nodosFAQ(j) {
+    if (j && j['@type'] === 'FAQPage') return [j];
+    if (j && Array.isArray(j['@graph'])) return j['@graph'].filter(function (n) { return n && n['@type'] === 'FAQPage'; });
+    return [];
+  }
+
   function aplicarModosGoogle(modo) {
     document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
       var j;
       try { j = JSON.parse(s.textContent); } catch (_) { return; }
       if (j['@type'] === 'TheaterEvent' && modo === 'terminada') { s.remove(); return; }
-      if (j['@type'] !== 'FAQPage' || !Array.isArray(j.mainEntity)) return;
+      if (!nodosFAQ(j).length) return;
       if (!s.dataset.faqNormal) s.dataset.faqNormal = s.textContent;
       if (s.dataset.modoAplicado === modo) return;
       s.dataset.modoAplicado = modo;
       var base = JSON.parse(s.dataset.faqNormal);
       if (modo !== 'normal') {
-        var faqs = Array.prototype.slice.call(document.querySelectorAll('details.faq-item'));
-        base.mainEntity.forEach(function (q) {
-          var d = faqs.filter(function (x) {
-            var sm = x.querySelector('summary');
-            return sm && sm.textContent.trim() === q.name;
-          })[0];
-          if (!d) return;
-          var cambia = d.querySelector('[data-' + modo + '-texto],[data-' + modo + '-html]');
-          var resp = d.querySelector('p');
-          if (cambia && resp) q.acceptedAnswer.text = resp.textContent.replace(/\s+/g, ' ').trim();
+        var faqs = Array.prototype.slice.call(document.querySelectorAll('details'));
+        nodosFAQ(base).forEach(function (nodo) {
+          (nodo.mainEntity || []).forEach(function (q) {
+            var d = faqs.filter(function (x) {
+              var sm = x.querySelector(':scope > summary');
+              return sm && sm.textContent.trim() === q.name;
+            })[0];
+            if (!d) return;
+            var resp = d.querySelector(':scope > p');
+            var cambia = resp && (resp.matches('[data-' + modo + '-texto],[data-' + modo + '-html]') ||
+              resp.querySelector('[data-' + modo + '-texto],[data-' + modo + '-html]'));
+            if (cambia && q.acceptedAnswer) q.acceptedAnswer.text = resp.textContent.replace(/\s+/g, ' ').trim();
+          });
         });
       }
       s.textContent = JSON.stringify(base, null, 2);
@@ -442,6 +451,6 @@
 
   // El backend puede desactivar fechas (admin) — recalcular al sincronizar.
   window.addEventListener('temporada:sincronizada', aplicar);
-  // Pestaña abierta durante el sábado: todo cambia solo a las 17:30.
+  // Pestaña abierta durante el sábado: todo cambia solo a las 18:00.
   setInterval(aplicarSegunHora, 60000);
 })();

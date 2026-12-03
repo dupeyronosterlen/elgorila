@@ -68,7 +68,8 @@ const FechasManager = {
   CONFIG: {
     HORA_FUNCION:              18,
     MINUTOS_FUNCION:           0,
-    MINUTOS_BLOQUEO:           30,
+    /** Minutos antes de la función en que cierra la venta en línea (0 = a la hora de inicio, 18:00). */
+    MINUTOS_BLOQUEO:           0,
     TOTAL_BOLETOS:            325,
     /** Respaldo si la API no trae numero_obra (siguiente función pública). */
     NUMERO_OBRA_FALLBACK:     1048,
