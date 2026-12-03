@@ -169,30 +169,109 @@
     });
   }
 
-  /** MODO CIERRE — cuando solo queda UNA función a la venta (cierre de
-   *  temporada), los textos que invitan a «elegir entre varias» cambian solos.
-   *  Sirve para cualquier cierre futuro: basta marcar el HTML.
-   *    data-cierre-texto="…"  → texto que va con una sola función
-   *    data-cierre-html="…"   → igual, pero admite etiquetas (<em>)
-   *    data-solo-cierre       → elemento oculto (hidden) que solo aparece en cierre
-   *  Con 2+ funciones o temporada terminada, vuelve el texto original del HTML. */
-  function aplicarModoCierre() {
-    var fns = funcionesALaVenta();
-    if (!fns) return;
-    var cierre = fns.length === 1;
-    document.querySelectorAll('[data-cierre-texto], [data-cierre-html]').forEach(function (el) {
+  /** Funciones que todavía no pasan (la del día cuenta hasta las 20:00, cuando
+   *  ya terminó la función). Sirve para saber si la temporada sigue en pie aunque
+   *  la venta en línea ya haya cerrado. */
+  function funcionesRestantes() {
+    var FM = window.FechasManager;
+    var lista = window.FUNCIONES_TEMPORADA;
+    if (!FM || !Array.isArray(lista) || typeof FM.pasadaParaConteoOferta !== 'function') return null;
+    return lista.filter(function (f) {
+      return f.activa !== false && !f.atenuada && !FM.pasadaParaConteoOferta(f.fecha_iso, f);
+    }).sort(function (a, b) { return a.fecha_iso < b.fecha_iso ? -1 : 1; });
+  }
+
+  /** MODOS DE TEMPORADA — el mismo HTML trae las 3 versiones de un texto:
+   *    normal     → el texto que ya está en el HTML (2+ funciones)
+   *    cierre     → queda UNA función (cierre de temporada)
+   *    terminada  → ya pasó la última función
+   *  Atributos (cualquiera es opcional; si falta, se queda el texto normal):
+   *    data-cierre-texto / data-cierre-html
+   *    data-terminada-texto / data-terminada-html
+   *    data-solo-cierre     → visible solo en cierre
+   *  Marcadores dentro del texto: {fecha} «sábado 12 de diciembre», {hora} «18:00»,
+   *  {anio} «2026» — salen de la última función de fechas.js.
+   *  Sirve para cualquier temporada futura: basta marcar el HTML. */
+  function modoTemporada() {
+    var enVenta = funcionesALaVenta();
+    var restantes = funcionesRestantes();
+    if (!enVenta || !restantes) return null;
+    if (!restantes.length) return 'terminada';
+    // Entre el cierre de la venta (17:30) y el final de la función sigue siendo cierre.
+    if (enVenta.length === 1 || (enVenta.length === 0 && restantes.length === 1)) return 'cierre';
+    return 'normal';
+  }
+
+  function datosUltimaFuncion() {
+    var lista = (window.FUNCIONES_TEMPORADA || []).filter(function (f) {
+      return f.activa !== false && !f.atenuada;
+    }).sort(function (a, b) { return a.fecha_iso < b.fecha_iso ? -1 : 1; });
+    var f = lista[lista.length - 1];
+    if (!f) return { fecha: '', hora: '18:00', anio: '' };
+    var p = f.fecha_iso.split('-').map(Number);
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    var hora = '18:00';
+    var FM = window.FechasManager;
+    if (FM && typeof FM.horaDeFuncion === 'function') {
+      var hm = FM.horaDeFuncion(f);
+      hora = String(hm.h).padStart(2, '0') + ':' + String(hm.min).padStart(2, '0');
+    }
+    return { fecha: DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()], hora: hora, anio: String(p[0]) };
+  }
+
+  function rellenar(txt, datos) {
+    return txt.replace(/\{fecha\}/g, datos.fecha).replace(/\{hora\}/g, datos.hora).replace(/\{anio\}/g, datos.anio);
+  }
+
+  function aplicarModos() {
+    var modo = modoTemporada();
+    if (!modo) return;
+    var datos = datosUltimaFuncion();
+    var sel = '[data-cierre-texto],[data-cierre-html],[data-terminada-texto],[data-terminada-html]';
+    document.querySelectorAll(sel).forEach(function (el) {
       if (el.dataset.copyNormal === undefined) el.dataset.copyNormal = el.innerHTML;
-      var v = !cierre ? el.dataset.copyNormal
-        : el.hasAttribute('data-cierre-html') ? el.getAttribute('data-cierre-html')
-        : null;
-      if (v === null) {
-        var t = el.getAttribute('data-cierre-texto');
-        if (el.textContent !== t) el.textContent = t;
-      } else if (el.innerHTML !== v) {
-        el.innerHTML = v;
+      if (el.dataset.modoAplicado === modo) return; // ya está; no reescribir cada minuto
+      el.dataset.modoAplicado = modo;
+      if (modo !== 'normal' && el.hasAttribute('data-' + modo + '-html')) {
+        el.innerHTML = rellenar(el.getAttribute('data-' + modo + '-html'), datos);
+      } else if (modo !== 'normal' && el.hasAttribute('data-' + modo + '-texto')) {
+        el.textContent = rellenar(el.getAttribute('data-' + modo + '-texto'), datos);
+      } else {
+        el.innerHTML = el.dataset.copyNormal;
       }
     });
-    document.querySelectorAll('[data-solo-cierre]').forEach(function (el) { el.hidden = !cierre; });
+    document.querySelectorAll('[data-solo-cierre]').forEach(function (el) { el.hidden = modo !== 'cierre'; });
+    aplicarModosGoogle(modo);
+  }
+
+  /** Fichas para Google (JSON-LD): las respuestas de las preguntas frecuentes
+   *  siguen a lo que dice la página, y la ficha del evento se quita cuando la
+   *  temporada terminó (ya no hay función que anunciar). */
+  function aplicarModosGoogle(modo) {
+    document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+      var j;
+      try { j = JSON.parse(s.textContent); } catch (_) { return; }
+      if (j['@type'] === 'TheaterEvent' && modo === 'terminada') { s.remove(); return; }
+      if (j['@type'] !== 'FAQPage' || !Array.isArray(j.mainEntity)) return;
+      if (!s.dataset.faqNormal) s.dataset.faqNormal = s.textContent;
+      if (s.dataset.modoAplicado === modo) return;
+      s.dataset.modoAplicado = modo;
+      var base = JSON.parse(s.dataset.faqNormal);
+      if (modo !== 'normal') {
+        var faqs = Array.prototype.slice.call(document.querySelectorAll('details.faq-item'));
+        base.mainEntity.forEach(function (q) {
+          var d = faqs.filter(function (x) {
+            var sm = x.querySelector('summary');
+            return sm && sm.textContent.trim() === q.name;
+          })[0];
+          if (!d) return;
+          var cambia = d.querySelector('[data-' + modo + '-texto],[data-' + modo + '-html]');
+          var resp = d.querySelector('p');
+          if (cambia && resp) q.acceptedAnswer.text = resp.textContent.replace(/\s+/g, ' ').trim();
+        });
+      }
+      s.textContent = JSON.stringify(base, null, 2);
+    });
   }
 
   /** Lo que depende de la hora: se recalcula cada minuto por si la pestaña
@@ -201,13 +280,13 @@
     aplicarEncabezado();
     aplicarUrgencia();
     aplicarProxima();
-    aplicarModoCierre();
+    aplicarModos();
   }
 
   function aplicar() {
     aplicarEncabezado();
     aplicarUrgencia();
-    aplicarModoCierre();
+    aplicarModos();
     var r = resumen();
     if (!r) return null; // sin datos: se respeta el texto de respaldo del HTML
 
