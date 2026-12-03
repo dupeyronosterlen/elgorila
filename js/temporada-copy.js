@@ -14,7 +14,7 @@
  *   data-temporada-conteo       → "6 sábados" / "1 sábado" / "nuevas fechas pronto"
  *   data-temporada-conteo-solo  → "solo 6 sábados" (para frases que ya dicen "Sí: …")
  *   data-temporada-rango        → "del 15 de agosto al 19 de septiembre"
- *   data-proxima-encabezado     → "Próxima función: sábado 26 de septiembre"
+ *   data-proxima-encabezado     → "Próxima función: sábado 26 de septiembre · 18:00"
  *                                 (salta agotadas; cambia el mismo día a las 17:30, al cerrar la venta)
  *
  * Alargar la temporada = agregar fechas en fechas.js. Nada más.
@@ -84,11 +84,14 @@
       var h0 = hoyIso ? hoyIso.split('-').map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()];
       var diasQueFaltan = Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(h0[0], h0[1] - 1, h0[2])) / 86400000);
       var fechaLarga = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
-      // Si solo queda una, es la de cierre: se dice «Última», no «Próxima».
-      var ultima = fns.length === 1;
-      if (diasQueFaltan === 0)      txt = ultima ? 'Hoy: última función · 18:00' : 'Hoy ' + fechaLarga + ' · 18:00';
-      else if (diasQueFaltan === 1) txt = ultima ? 'Mañana: última función · 18:00' : 'Mañana ' + fechaLarga + ' · 18:00';
-      else                          txt = (ultima ? 'Última función: ' : 'Próxima función: ') + fechaLarga;
+      var hora = '18:00';
+      if (FMh && typeof FMh.horaDeFuncion === 'function') {
+        var hm = FMh.horaDeFuncion(f);
+        hora = String(hm.h).padStart(2, '0') + ':' + String(hm.min).padStart(2, '0');
+      }
+      if (diasQueFaltan === 0)      txt = 'Hoy ' + fechaLarga + ' · ' + hora;
+      else if (diasQueFaltan === 1) txt = 'Mañana ' + fechaLarga + ' · ' + hora;
+      else                          txt = 'Próxima función: ' + fechaLarga + ' · ' + hora;
     }
     document.querySelectorAll('[data-proxima-encabezado]').forEach(function (el) {
       if (el.textContent !== txt) el.textContent = txt;
@@ -110,10 +113,10 @@
     }
     // «Últimas 2 funciones de la temporada» → «Última función de la temporada».
     // El número sale de la lista, así que baja solo conforme pasan las fechas.
-    // Con una sola, el encabezado ya dice «Última función»: la segunda línea
-    // se oculta para no repetirlo.
+    // Con una sola: «Función de cierre de temporada» (no «Cierre de temporada»
+    // a secas, que se lee como «ya cerró»).
     var txt = fns.length === 1
-      ? ''
+      ? 'Función de cierre de temporada'
       : 'Últimas ' + fns.length + ' funciones de la temporada';
     document.querySelectorAll('[data-urgencia-temporada]').forEach(function (el) {
       el.textContent = txt;
