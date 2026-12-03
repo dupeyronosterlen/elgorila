@@ -84,9 +84,11 @@
       var h0 = hoyIso ? hoyIso.split('-').map(Number) : [new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate()];
       var diasQueFaltan = Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(h0[0], h0[1] - 1, h0[2])) / 86400000);
       var fechaLarga = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
-      if (diasQueFaltan === 0)      txt = 'Hoy ' + fechaLarga + ' · 18:00';
-      else if (diasQueFaltan === 1) txt = 'Mañana ' + fechaLarga + ' · 18:00';
-      else                          txt = 'Próxima función: ' + fechaLarga;
+      // Si solo queda una, es la de cierre: se dice «Última», no «Próxima».
+      var ultima = fns.length === 1;
+      if (diasQueFaltan === 0)      txt = ultima ? 'Hoy: última función · 18:00' : 'Hoy ' + fechaLarga + ' · 18:00';
+      else if (diasQueFaltan === 1) txt = ultima ? 'Mañana: última función · 18:00' : 'Mañana ' + fechaLarga + ' · 18:00';
+      else                          txt = (ultima ? 'Última función: ' : 'Próxima función: ') + fechaLarga;
     }
     document.querySelectorAll('[data-proxima-encabezado]').forEach(function (el) {
       if (el.textContent !== txt) el.textContent = txt;
@@ -108,8 +110,9 @@
     }
     // «Últimas 2 funciones de la temporada» → «Última función de la temporada».
     // El número sale de la lista, así que baja solo conforme pasan las fechas.
+    // Con una sola, el encabezado ya dice «Última función»: aquí, el cierre.
     var txt = fns.length === 1
-      ? 'Última función de la temporada'
+      ? 'Cierre de temporada'
       : 'Últimas ' + fns.length + ' funciones de la temporada';
     document.querySelectorAll('[data-urgencia-temporada]').forEach(function (el) {
       el.textContent = txt;
@@ -137,11 +140,14 @@
   }
 
   /** "Próximo sábado 5 de diciembre · 18:00" — misma lista que el encabezado,
-   *  para que la página entera cambie de fecha al mismo tiempo. */
+   *  para que la página entera cambie de fecha al mismo tiempo. Con una sola
+   *  función restante: «Última función · sábado 12 de diciembre · 18:00». */
   function aplicarProxima() {
     var fns = funcionesALaVenta();
     if (!fns) return;
     var txt = 'Nuevas fechas pronto en CDMX';
+    var txtCorto = txt;
+    var etiqueta = 'Próxima';
     if (fns.length) {
       var p = fns[0].fecha_iso.split('-').map(Number);
       var d = new Date(p[0], p[1] - 1, p[2]);
@@ -154,9 +160,22 @@
       txt = d.getDay() === 6
         ? 'Próximo sábado ' + fechaLarga + ' · ' + hora
         : 'Próxima función · ' + DIAS[d.getDay()] + ' ' + fechaLarga + ' · ' + hora;
+      txtCorto = txt;
+      if (fns.length === 1) {
+        // Función de cierre: «Última función · sábado 12 de diciembre · 18:00»
+        var diaFecha = DIAS[d.getDay()] + ' ' + fechaLarga + ' · ' + hora;
+        txt = 'Última función · ' + diaFecha;
+        txtCorto = diaFecha.charAt(0).toUpperCase() + diaFecha.slice(1);
+        etiqueta = 'Última función';
+      }
     }
+    // data-proxima-funcion="corta": la fila ya trae su etiqueta, va solo la fecha.
     document.querySelectorAll('[data-proxima-funcion]').forEach(function (el) {
-      if (el.textContent !== txt) el.textContent = txt;
+      var v = el.getAttribute('data-proxima-funcion') === 'corta' ? txtCorto : txt;
+      if (el.textContent !== v) el.textContent = v;
+    });
+    document.querySelectorAll('[data-proxima-etiqueta]').forEach(function (el) {
+      if (el.textContent !== etiqueta) el.textContent = etiqueta;
     });
   }
 
