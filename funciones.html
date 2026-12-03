@@ -9,7 +9,7 @@
 <script src="js/analytics.js?v=20260930capi1" data-viewcontent="funciones"></script>
 <!-- Conteo y rango de temporada en vivo (fechas.js es la fuente de verdad) -->
 <script src="js/fechas.js?v=20261127sin5dic" defer></script>
-<script src="js/temporada-copy.js" defer></script>
+<script src="js/temporada-copy.js?v=20261202modocierre" defer></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Sin conteo ni rango: los crawlers no ejecutan JS y estos metas caducarían.
@@ -1431,7 +1431,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <tr id="2026-11-21" data-fecha="2026-11-21"><td>Sábado 21 Nov</td><td>18:00</td><td>—</td></tr>
 <tr id="2026-11-28" data-fecha="2026-11-28"><td>Sábado 28 Nov</td><td>18:00</td><td>—</td></tr>
 <tr id="2026-12-05" data-fecha="2026-12-05" class="fila-cancelada"><td><s>Sábado 5 Dic</s></td><td><s>18:00</s></td><td class="nota-cancelada"><span class="nota-cancelada-titulo">Función cancelada</span><span class="nota-cancelada-detalle">Por causas ajenas a la producción.</span></td></tr>
-<tr id="2026-12-12" data-fecha="2026-12-12"><td>Sábado 12 Dic</td><td>18:00</td><td>Cierre de temporada</td></tr>
+<tr id="2026-12-12" data-fecha="2026-12-12"><td>Sábado 12 Dic</td><td>18:00</td><td>Función de cierre</td></tr>
   </tbody>
 </table>
 <script>
@@ -1467,7 +1467,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- Fechas estáticas de siempre (tabla de arriba). Un solo botón fijo abajo,
      sin selector interactivo — va directo a /boletos, sin fecha preseleccionada. -->
 <div class="accion-fecha-widget">
-  <a href="/boletos.html?entry_point=funciones" class="cta-btn">Escoge tu sábado</a>
+  <a href="/boletos.html?entry_point=funciones" class="cta-btn" data-cierre-texto="Reserva tu lugar">Escoge tu sábado</a>
 </div>
 
 <h2 id="sede">Sede y precios</h2>

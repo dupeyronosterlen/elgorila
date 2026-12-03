@@ -143,44 +143,56 @@
     });
   }
 
-  /** "Próximo sábado 5 de diciembre · 18:00" — misma lista que el encabezado,
-   *  para que la página entera cambie de fecha al mismo tiempo. Con una sola
-   *  función restante: «Última función · sábado 12 de diciembre · 18:00». */
+  /** «Próxima función · sábado 12 de diciembre · 18:00» — misma lista que el
+   *  encabezado, para que la página entera cambie de fecha al mismo tiempo.
+   *  data-proxima-funcion="corta": la fila ya trae su etiqueta, va solo la fecha. */
   function aplicarProxima() {
     var fns = funcionesALaVenta();
     if (!fns) return;
     var txt = 'Nuevas fechas pronto en CDMX';
     var txtCorto = txt;
-    var etiqueta = 'Próxima';
     if (fns.length) {
       var p = fns[0].fecha_iso.split('-').map(Number);
       var d = new Date(p[0], p[1] - 1, p[2]);
-      var fechaLarga = d.getDate() + ' de ' + MESES[d.getMonth()];
       var hora = '18:00';
       if (window.FechasManager && typeof window.FechasManager.horaDeFuncion === 'function') {
         var hm = window.FechasManager.horaDeFuncion(fns[0]);
         hora = String(hm.h).padStart(2, '0') + ':' + String(hm.min).padStart(2, '0');
       }
-      txt = d.getDay() === 6
-        ? 'Próximo sábado ' + fechaLarga + ' · ' + hora
-        : 'Próxima función · ' + DIAS[d.getDay()] + ' ' + fechaLarga + ' · ' + hora;
-      txtCorto = txt;
-      if (fns.length === 1) {
-        // Función de cierre: «Última función · sábado 12 de diciembre · 18:00»
-        var diaFecha = DIAS[d.getDay()] + ' ' + fechaLarga + ' · ' + hora;
-        txt = 'Última función · ' + diaFecha;
-        txtCorto = diaFecha.charAt(0).toUpperCase() + diaFecha.slice(1);
-        etiqueta = 'Última función';
-      }
+      var diaFecha = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' · ' + hora;
+      txt = 'Próxima función · ' + diaFecha;
+      txtCorto = diaFecha.charAt(0).toUpperCase() + diaFecha.slice(1);
     }
-    // data-proxima-funcion="corta": la fila ya trae su etiqueta, va solo la fecha.
     document.querySelectorAll('[data-proxima-funcion]').forEach(function (el) {
       var v = el.getAttribute('data-proxima-funcion') === 'corta' ? txtCorto : txt;
       if (el.textContent !== v) el.textContent = v;
     });
-    document.querySelectorAll('[data-proxima-etiqueta]').forEach(function (el) {
-      if (el.textContent !== etiqueta) el.textContent = etiqueta;
+  }
+
+  /** MODO CIERRE — cuando solo queda UNA función a la venta (cierre de
+   *  temporada), los textos que invitan a «elegir entre varias» cambian solos.
+   *  Sirve para cualquier cierre futuro: basta marcar el HTML.
+   *    data-cierre-texto="…"  → texto que va con una sola función
+   *    data-cierre-html="…"   → igual, pero admite etiquetas (<em>)
+   *    data-solo-cierre       → elemento oculto (hidden) que solo aparece en cierre
+   *  Con 2+ funciones o temporada terminada, vuelve el texto original del HTML. */
+  function aplicarModoCierre() {
+    var fns = funcionesALaVenta();
+    if (!fns) return;
+    var cierre = fns.length === 1;
+    document.querySelectorAll('[data-cierre-texto], [data-cierre-html]').forEach(function (el) {
+      if (el.dataset.copyNormal === undefined) el.dataset.copyNormal = el.innerHTML;
+      var v = !cierre ? el.dataset.copyNormal
+        : el.hasAttribute('data-cierre-html') ? el.getAttribute('data-cierre-html')
+        : null;
+      if (v === null) {
+        var t = el.getAttribute('data-cierre-texto');
+        if (el.textContent !== t) el.textContent = t;
+      } else if (el.innerHTML !== v) {
+        el.innerHTML = v;
+      }
     });
+    document.querySelectorAll('[data-solo-cierre]').forEach(function (el) { el.hidden = !cierre; });
   }
 
   /** Lo que depende de la hora: se recalcula cada minuto por si la pestaña
@@ -189,11 +201,13 @@
     aplicarEncabezado();
     aplicarUrgencia();
     aplicarProxima();
+    aplicarModoCierre();
   }
 
   function aplicar() {
     aplicarEncabezado();
     aplicarUrgencia();
+    aplicarModoCierre();
     var r = resumen();
     if (!r) return null; // sin datos: se respeta el texto de respaldo del HTML
 
