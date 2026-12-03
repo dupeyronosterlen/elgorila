@@ -68,12 +68,24 @@
     }).sort(function (a, b) { return a.fecha_iso < b.fecha_iso ? -1 : 1; });
   }
 
+  /** Último día, de 17:30 (cierra la venta en línea) a 20:00 (termina la
+   *  función): ya no hay nada a la venta, pero la función de hoy sigue en pie
+   *  y se vende en la taquilla del teatro. Devuelve esa función, o null. */
+  function funcionDeHoySinVentaEnLinea() {
+    var enVenta = funcionesALaVenta();
+    var restantes = funcionesRestantes();
+    if (!enVenta || !restantes || enVenta.length || !restantes.length) return null;
+    var FM = window.FechasManager;
+    var hoy = FM && typeof FM.hoyCDMXIso === 'function' ? FM.hoyCDMXIso() : null;
+    return hoy && restantes[0].fecha_iso === hoy ? restantes[0] : null;
+  }
+
   /** Encabezado de sobre-la-obra: próxima función a la venta, sin hora. Pasa a
    *  la siguiente el mismo día a las 17:30, cuando cierra la venta en línea. */
   function aplicarEncabezado() {
     var fns = funcionesALaVenta();
     if (!fns) return;
-    var f = fns[0];
+    var f = fns[0] || funcionDeHoySinVentaEnLinea();
     var txt = 'Nuevas fechas pronto en CDMX'; // temporada terminada o todo agotado
     if (f) {
       var p = f.fecha_iso.split('-').map(Number);
@@ -102,6 +114,27 @@
     temporada. Sale de la misma lista que el resto del copy. */
   function aplicarUrgencia() {
     var fns = funcionesALaVenta();
+    var fHoy = fns && !fns.length ? funcionDeHoySinVentaEnLinea() : null;
+    if (fHoy) {
+      // Último día tras cerrar la venta en línea: la función sigue, en taquilla.
+      var restantes = funcionesRestantes() || [];
+      var cierreHoy = restantes.length === 1;
+      document.querySelectorAll('[data-urgencia-temporada]').forEach(function (el) {
+        el.textContent = (cierreHoy ? 'Función de cierre · ' : '') + 'boletos en la taquilla del teatro';
+        el.hidden = false;
+      });
+      document.querySelectorAll('[data-urgencia-corta]').forEach(function (el) {
+        el.textContent = cierreHoy ? 'Función de cierre' : 'Hoy';
+      });
+      document.querySelectorAll('[data-urgencia-dias]').forEach(function (el) {
+        el.textContent = 'hoy · venta en la taquilla del teatro';
+      });
+      document.querySelectorAll('[data-urgencia-bloque]').forEach(function (el) { el.hidden = false; });
+      document.querySelectorAll('[data-cta-proxima]').forEach(function (el) {
+        if (el.dataset.ctaOriginal) el.textContent = el.dataset.ctaOriginal;
+      });
+      return;
+    }
     if (!fns || !fns.length) {
       // Temporada terminada: sin «Últimas funciones» ni fecha en el botón.
       document.querySelectorAll('[data-urgencia-temporada]').forEach(function (el) { el.hidden = true; });
@@ -151,12 +184,13 @@
     if (!fns) return;
     var txt = 'Nuevas fechas pronto en CDMX';
     var txtCorto = txt;
-    if (fns.length) {
-      var p = fns[0].fecha_iso.split('-').map(Number);
+    var f0 = fns[0] || funcionDeHoySinVentaEnLinea();
+    if (f0) {
+      var p = f0.fecha_iso.split('-').map(Number);
       var d = new Date(p[0], p[1] - 1, p[2]);
       var hora = '18:00';
       if (window.FechasManager && typeof window.FechasManager.horaDeFuncion === 'function') {
-        var hm = window.FechasManager.horaDeFuncion(fns[0]);
+        var hm = window.FechasManager.horaDeFuncion(f0);
         hora = String(hm.h).padStart(2, '0') + ':' + String(hm.min).padStart(2, '0');
       }
       var diaFecha = DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' · ' + hora;
@@ -189,6 +223,12 @@
    *    data-cierre-texto / data-cierre-html
    *    data-terminada-texto / data-terminada-html
    *    data-solo-cierre     → visible solo en cierre
+   *    data-solo-terminada  → visible solo con la temporada terminada (ponerle
+   *                           también `hidden` en el HTML)
+   *    data-oculto-terminada→ se oculta con la temporada terminada (ej. el
+   *                           formulario de compra de boletos)
+   *    data-terminada-href  → a dónde lleva el enlace con la temporada terminada
+   *                           (los botones de compra van a Instagram)
    *  Marcadores dentro del texto: {fecha} «sábado 12 de diciembre», {hora} «18:00»,
    *  {anio} «2026» — salen de la última función de fechas.js.
    *  Sirve para cualquier temporada futura: basta marcar el HTML. */
@@ -229,19 +269,60 @@
     var datos = datosUltimaFuncion();
     var sel = '[data-cierre-texto],[data-cierre-html],[data-terminada-texto],[data-terminada-html]';
     document.querySelectorAll(sel).forEach(function (el) {
-      if (el.dataset.copyNormal === undefined) el.dataset.copyNormal = el.innerHTML;
-      if (el.dataset.modoAplicado === modo) return; // ya está; no reescribir cada minuto
-      el.dataset.modoAplicado = modo;
-      if (modo !== 'normal' && el.hasAttribute('data-' + modo + '-html')) {
-        el.innerHTML = rellenar(el.getAttribute('data-' + modo + '-html'), datos);
-      } else if (modo !== 'normal' && el.hasAttribute('data-' + modo + '-texto')) {
-        el.textContent = rellenar(el.getAttribute('data-' + modo + '-texto'), datos);
-      } else {
+      var conHtml = modo !== 'normal' && el.hasAttribute('data-' + modo + '-html');
+      var conTexto = modo !== 'normal' && el.hasAttribute('data-' + modo + '-texto');
+      if (conHtml || conTexto) {
+        // Ya está y nadie lo cambió: no reescribir cada minuto.
+        if (el.dataset.modoAplicado === modo && el.innerHTML === el.dataset.htmlAplicado) return;
+        // El texto normal se guarda justo antes de la primera variante.
+        if (!el.dataset.modoAplicado) el.dataset.copyNormal = el.innerHTML;
+        if (conHtml) el.innerHTML = rellenar(el.getAttribute('data-' + modo + '-html'), datos);
+        else el.textContent = rellenar(el.getAttribute('data-' + modo + '-texto'), datos);
+        el.dataset.modoAplicado = modo;
+        el.dataset.htmlAplicado = el.innerHTML;
+      } else if (el.dataset.modoAplicado) {
+        // Este modo no trae variante: vuelve el texto normal y se suelta el
+        // elemento (otros scripts, como el botón con fecha, pueden escribirlo).
         el.innerHTML = el.dataset.copyNormal;
+        el.dataset.modoAplicado = '';
       }
     });
     document.querySelectorAll('[data-solo-cierre]').forEach(function (el) { el.hidden = modo !== 'cierre'; });
+    // data-solo-terminada lleva `hidden` en el HTML para no asomarse antes del JS.
+    document.querySelectorAll('[data-solo-terminada]').forEach(function (el) { el.hidden = modo !== 'terminada'; });
+    asegurarEstilosModos();
+    document.documentElement.classList.toggle('temporada-terminada', modo === 'terminada');
+    document.querySelectorAll('[data-terminada-href]').forEach(function (a) {
+      if (a.dataset.hrefNormal === undefined) {
+        a.dataset.hrefNormal = a.getAttribute('href') || '';
+        a.dataset.ariaNormal = a.getAttribute('aria-label') || '';
+        a.dataset.eraVenta = a.classList.contains('link-venta-boletos') ? '1' : '';
+      }
+      if (modo === 'terminada') {
+        // Sin la clase, el script de enlaces de venta ya no lo regresa a boletos.
+        a.classList.remove('link-venta-boletos');
+        a.setAttribute('href', a.getAttribute('data-terminada-href'));
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+        if (a.hasAttribute('aria-label')) a.setAttribute('aria-label', a.textContent.replace(/\s+/g, ' ').trim());
+      } else if (a.getAttribute('href') !== a.dataset.hrefNormal) {
+        a.setAttribute('href', a.dataset.hrefNormal);
+        a.removeAttribute('target');
+        a.removeAttribute('rel');
+        if (a.dataset.ariaNormal) a.setAttribute('aria-label', a.dataset.ariaNormal);
+        if (a.dataset.eraVenta) a.classList.add('link-venta-boletos');
+      }
+    });
     aplicarModosGoogle(modo);
+  }
+
+  function asegurarEstilosModos() {
+    if (document.getElementById('estilos-modos-temporada')) return;
+    var st = document.createElement('style');
+    st.id = 'estilos-modos-temporada';
+    st.textContent =
+      'html.temporada-terminada [data-oculto-terminada]{display:none!important}';
+    document.head.appendChild(st);
   }
 
   /** Fichas para Google (JSON-LD): las respuestas de las preguntas frecuentes
