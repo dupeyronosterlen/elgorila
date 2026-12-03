@@ -110,13 +110,14 @@
     }
     // «Últimas 2 funciones de la temporada» → «Última función de la temporada».
     // El número sale de la lista, así que baja solo conforme pasan las fechas.
-    // Con una sola, el encabezado ya dice «Última función»: aquí, el cierre.
+    // Con una sola, el encabezado ya dice «Última función»: la segunda línea
+    // se oculta para no repetirlo.
     var txt = fns.length === 1
-      ? 'Cierre de temporada'
+      ? ''
       : 'Últimas ' + fns.length + ' funciones de la temporada';
     document.querySelectorAll('[data-urgencia-temporada]').forEach(function (el) {
       el.textContent = txt;
-      el.hidden = false;
+      el.hidden = !txt;
     });
     var p0 = fns[0].fecha_iso.split('-').map(Number);
     // Banner de boletos: «Últimas 2 funciones · sábados 18:00» →
