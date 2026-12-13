@@ -1,5 +1,5 @@
 /**
- * Caja de contacto (temporada terminada). Envía a /enviar-contacto, que atiende
+ * Caja de contacto (temporada terminada). Envía a /js/config.js/enviar-contacto (ruta del Worker elgorila-headers), que atiende
  * el Worker elgorila-headers y lo manda por correo a la bandeja de El Gorila.
  * Si falla, ofrece el correo directo para que el mensaje no se pierda.
  */
@@ -38,7 +38,7 @@
     var btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
     aviso('Enviando…');
-    fetch('/enviar-contacto', {
+    fetch('/js/config.js/enviar-contacto', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(d)
