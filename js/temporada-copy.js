@@ -44,7 +44,7 @@
   }
 
   function textoEscasez(n, soloSabados) {
-    if (n === 0) return 'Nuevas fechas pronto en CDMX';
+    if (n === 0) return 'Temporada concluida · El Gorila se prepara para la gira';
     var sust = soloSabados ? 'sábado' : 'función';
     var sustPl = soloSabados ? 'sábados' : 'funciones';
     if (n === 1) return 'Queda 1 ' + sust + ' — cupo limitado';
@@ -86,7 +86,7 @@
     var fns = funcionesALaVenta();
     if (!fns) return;
     var f = fns[0] || funcionDeHoySinVentaEnLinea();
-    var txt = 'Nuevas fechas pronto en CDMX'; // temporada terminada o todo agotado
+    var txt = 'Fuera de temporada'; // temporada terminada
     if (f) {
       var p = f.fecha_iso.split('-').map(Number);
       var d = new Date(p[0], p[1] - 1, p[2]);
@@ -136,8 +136,12 @@
       return;
     }
     if (!fns || !fns.length) {
-      // Temporada terminada: sin «Últimas funciones» ni fecha en el botón.
-      document.querySelectorAll('[data-urgencia-temporada]').forEach(function (el) { el.hidden = true; });
+      // Temporada terminada: sin «Últimas funciones» ni fecha en el botón; debajo
+      // de «Fuera de temporada» va la gira.
+      document.querySelectorAll('[data-urgencia-temporada]').forEach(function (el) {
+        el.textContent = 'El Gorila se prepara para la gira 2027';
+        el.hidden = false;
+      });
       document.querySelectorAll('[data-urgencia-bloque]').forEach(function (el) { el.hidden = true; });
       document.querySelectorAll('[data-cta-proxima]').forEach(function (el) {
         if (el.dataset.ctaOriginal) el.textContent = el.dataset.ctaOriginal;
@@ -182,7 +186,7 @@
   function aplicarProxima() {
     var fns = funcionesALaVenta();
     if (!fns) return;
-    var txt = 'Nuevas fechas pronto en CDMX';
+    var txt = 'Gira 2027 en preparación';
     var txtCorto = txt;
     var f0 = fns[0] || funcionDeHoySinVentaEnLinea();
     if (f0) {
@@ -301,9 +305,15 @@
       if (modo === 'terminada') {
         // Sin la clase, el script de enlaces de venta ya no lo regresa a boletos.
         a.classList.remove('link-venta-boletos');
-        a.setAttribute('href', a.getAttribute('data-terminada-href'));
-        a.setAttribute('target', '_blank');
-        a.setAttribute('rel', 'noopener noreferrer');
+        var destino = a.getAttribute('data-terminada-href');
+        a.setAttribute('href', destino);
+        if (/^https?:/i.test(destino)) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          a.removeAttribute('target');
+          a.removeAttribute('rel');
+        }
         if (a.hasAttribute('aria-label')) a.setAttribute('aria-label', a.textContent.replace(/\s+/g, ' ').trim());
       } else if (a.getAttribute('href') !== a.dataset.hrefNormal) {
         a.setAttribute('href', a.dataset.hrefNormal);
