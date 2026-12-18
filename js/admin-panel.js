@@ -1534,9 +1534,9 @@
   function v4CerrarConfirm(ok) {
     if (ok && state._confirmRequierePin) {
       const pin = v4PinFinanciero();
-      if (pin !== '9999') {
+      if (!pin) {
         const pinErr = document.getElementById('confirm-op-pin-error');
-        if (pinErr) { pinErr.textContent = 'PIN incorrecto'; pinErr.classList.remove('hidden'); }
+        if (pinErr) { pinErr.textContent = 'Ingresa el PIN'; pinErr.classList.remove('hidden'); }
         return;
       }
     }
